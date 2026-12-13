@@ -29,7 +29,21 @@ def imprimir_resultado(r: dict) -> None:
         print(json.dumps(data["checklist"], ensure_ascii=False, indent=2))
     else:
         print(data.get("respuesta", ""))
+        if data.get("derivar_a"):
+            print(f"  derivar_a={data['derivar_a']}")
         print(f"  docs_usados={data.get('docs_usados')}")
+    imprimir_metricas(data.get("metricas"))
+
+
+def imprimir_metricas(metricas: dict | None) -> None:
+    """Latencia y tokens de la llamada al modelo (nada si no hubo llamada)."""
+    if not metricas:
+        return
+    print(
+        f"  metricas: {metricas.get('elapsed_ms')} ms | tokens "
+        f"prompt={metricas.get('prompt_tokens')} salida={metricas.get('output_tokens')} "
+        f"total={metricas.get('total_tokens')}"
+    )
 
 
 def main() -> None:
