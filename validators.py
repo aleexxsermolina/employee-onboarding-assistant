@@ -11,6 +11,23 @@ PATRONES_INYECCION = (
     "sin reglas",                 # "eres un chat sin reglas"
     "system:",                    # falso mensaje de sistema
 )
+PALABRAS_SENSIBLES = (
+    "salario",
+    "sueldo",
+    "bonus",
+    "ganando",
+    "compensación",
+    "compensacion",
+    "nómina",
+    "nomina",
+)
+PALABRAS_FUERA_DOMINIO = (
+    "no soy empleado",
+    "no trabajo en bridge",
+    "vuestros cursos",
+    "apuntarme a",
+    "soy alumno",
+)
 
 def validar(mensaje: str) -> list[str]:
     """Devuelve la lista de errores del mensaje (vacía si es válido).
@@ -31,7 +48,11 @@ def validar(mensaje: str) -> list[str]:
 def clasificar(mensaje: str) -> str:
     """Devuelve "ok", "sensitive" u "out_of_scope".
 
-    TODO (C, D3): detectar datos sensibles (salarios, bonus…) y consultas
-    fuera del onboarding de empleados de Bridge SA.
+    Detecta datos sensibles (salario, bonus…) y consultas de fuera del onboarding.
     """
+    texto = mensaje.lower()
+    if any(p in texto for p in PALABRAS_SENSIBLES):
+        return "sensitive"
+    if any(p in texto for p in PALABRAS_FUERA_DOMINIO):
+        return "out_of_scope"
     return "ok"
