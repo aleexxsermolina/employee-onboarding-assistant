@@ -1,20 +1,19 @@
-"""Orquestación: turno de chat y checklist (dueño: B · Roberto).
+"""Lógica del chat y del checklist (dueño: B · Roberto).
 
-procesar_turno es fail-closed: valida y clasifica el mensaje antes de llamar al
-modelo y, si algo falla, responde con un rechazo o un error sin llamarlo.
-Mantened las firmas de procesar_turno y generar_checklist (contrato).
+procesar_turno valida y clasifica el mensaje antes de llamar al modelo.
+Si algo falla, se rechaza sin llamar al modelo (fail-closed).
 """
 
 import json
-import re
-from functools import lru_cache
 
 from config import DATA_DIR, MAX_HISTORY
 from context import seleccionar_contexto
 from gemini_client import llamar_llm
 from validators import clasificar, validar
 
-DIAS_VALIDOS = range(1, 6)
+# Contactos de escalado (se leen una vez al cargar el módulo)
+with open(DATA_DIR / "empresa.json", encoding="utf-8") as f:
+    CONTACTOS = json.load(f)["contactos"]
 
 INSTRUCCIONES_BASE = """Eres el Employee Onboarding Assistant de Bridge SA (empresa ficticia).
 Ayudas a empleados nuevos en sus primeros días con herramientas corporativas, cultura,
@@ -49,27 +48,47 @@ GUIA_DIA = {
     5: "Día 5: cierre de la primera semana. Prioriza repasar pendientes y la retro con su manager.",
 }
 
-_ETIQUETAS_PROMPT = re.compile(r"</?\s*(empleado|dia|docs|historial|pregunta)\s*>", re.IGNORECASE)
+# Etiquetas que usamos en el prompt (el usuario no puede escribirlas)
+ETIQUETAS = ["empleado", "dia", "docs", "historial", "pregunta"]
 
-
-# --- Respuestas ---------------------------------------------------------------
 
 def respuesta_ok(mensaje: str, data: dict | None = None) -> dict:
-    return {"status": "ok", "mensaje": mensaje, "data": data or {}}
+    if data is None:
+        data = {}
+    return {"status": "ok", "mensaje": mensaje, "data": data}
 
 
 def respuesta_error(mensaje: str, errores: list[str]) -> dict:
     return {"status": "error", "mensaje": mensaje, "data": {"errores": errores}}
 
 
-def respuesta_rechazo(categoria: str, respuesta: str, derivar_a: list[str]) -> dict:
-    """Rechazo fail-closed: no se ha llamado al modelo."""
+def respuesta_rechazo(categoria: str) -> dict:
+    """Respuesta cuando el mensaje es sensible o fuera de dominio (no se llama al modelo)."""
+    if categoria == "sensitive":
+        texto = (
+            "No puedo darte información sobre salarios, bonus ni datos personales de otros "
+            "empleados. Si tienes dudas sobre tu propia retribución, coméntalo con tu manager "
+            "en un 1:1 o escribe a People & Culture (" + CONTACTOS["people_partner"] + ")."
+        )
+        derivar_a = ["manager", CONTACTOS["people_partner"]]
+    elif categoria == "out_of_scope":
+        texto = (
+            "Este canal es solo para el onboarding de empleados de Bridge SA: herramientas, "
+            "cultura, vacaciones y a quién contactar. No atiendo consultas de participantes de "
+            "los programas formativos. Si eres empleado y no sabes a quién acudir, escribe a "
+            + CONTACTOS["onboarding"] + "."
+        )
+        derivar_a = [CONTACTOS["onboarding"]]
+    else:
+        # Si la categoría no es ninguna de las conocidas, mejor no llamar al modelo
+        return respuesta_error("Input rechazado", ["Clasificación desconocida: " + str(categoria)])
+
     return {
         "status": "rejected",
-        "mensaje": f"Rechazado sin llamar al modelo ({categoria})",
+        "mensaje": "Rechazado sin llamar al modelo (" + categoria + ")",
         "data": {
             "categoria": categoria,
-            "respuesta": respuesta,
+            "respuesta": texto,
             "derivar_a": derivar_a,
             "docs_usados": [],
             "metricas": None,
@@ -77,149 +96,141 @@ def respuesta_rechazo(categoria: str, respuesta: str, derivar_a: list[str]) -> d
     }
 
 
-@lru_cache(maxsize=1)
-def _contactos() -> dict:
-    """Contactos de escalado de data/empresa.json."""
-    with (DATA_DIR / "empresa.json").open(encoding="utf-8") as f:
-        return json.load(f)["contactos"]
+def limpiar_texto(texto: str) -> str:
+    """Quita las etiquetas del prompt para que el usuario no pueda romperlo."""
+    for etiqueta in ETIQUETAS:
+        texto = texto.replace("<" + etiqueta + ">", "")
+        texto = texto.replace("</" + etiqueta + ">", "")
+    return texto.strip()
 
 
-def _rechazo_por_categoria(categoria: str) -> dict:
-    """Mensaje de rechazo y derivación para "sensitive" u "out_of_scope"."""
-    c = _contactos()
-    if categoria == "sensitive":
-        return respuesta_rechazo(
-            categoria,
-            "No puedo darte información sobre salarios, bonus ni datos personales de otros "
-            "empleados. Si tienes dudas sobre tu propia retribución, coméntalo con tu manager "
-            f"en un 1:1 o escribe a People & Culture ({c['people_partner']}).",
-            ["manager", c["people_partner"]],
+def texto_empleado(empleado: dict) -> str:
+    texto = ""
+    texto += "Nombre: " + str(empleado.get("nombre", "no consta")) + "\n"
+    texto += "Departamento: " + str(empleado.get("departamento", "no consta")) + "\n"
+    texto += "Rol: " + str(empleado.get("rol", "no consta")) + "\n"
+    texto += "Modalidad: " + str(empleado.get("modalidad", "no consta")) + "\n"
+    texto += "Ubicación: " + str(empleado.get("ubicacion", "no consta")) + "\n"
+    texto += "Manager: " + str(empleado.get("manager", "no consta")) + "\n"
+    texto += "Perfil: " + str(empleado.get("perfil", "no consta"))
+    return texto
+
+
+def texto_docs(docs: list[dict], faq: list[dict]) -> str:
+    lineas = []
+    for doc in docs:
+        lineas.append("[" + doc["id"] + "] " + doc["titulo"] + ": " + doc["cuerpo"])
+    for pregunta in faq:
+        lineas.append(
+            "[" + pregunta["id"] + " → " + pregunta["doc_id"] + "] P: " + pregunta["pregunta"]
+            + " R: " + pregunta["respuesta_corta"]
         )
-    if categoria == "out_of_scope":
-        return respuesta_rechazo(
-            categoria,
-            "Este canal es solo para el onboarding de empleados de Bridge SA: herramientas, "
-            "cultura, vacaciones y a quién contactar. No atiendo consultas de participantes de "
-            "los programas formativos. Si eres empleado y no sabes a quién acudir, escribe a "
-            f"{c['onboarding']}.",
-            [c["onboarding"]],
-        )
-    # Categoría desconocida: fail-closed.
-    return respuesta_error("Input rechazado", [f"Clasificación desconocida: {categoria!r}"])
+    if len(lineas) == 0:
+        return "(sin documentos relevantes)"
+    return "\n".join(lineas)
 
 
-# --- Construcción del prompt -------------------------------------------------
-
-def _limpiar(texto: str) -> str:
-    """Quita las etiquetas del prompt del texto del usuario para que no rompa los delimitadores."""
-    return _ETIQUETAS_PROMPT.sub("", texto).strip()
-
-
-def _bloque_empleado(empleado: dict) -> str:
-    campos = [
-        ("Nombre", "nombre"),
-        ("Departamento", "departamento"),
-        ("Rol", "rol"),
-        ("Modalidad", "modalidad"),
-        ("Ubicación", "ubicacion"),
-        ("Manager", "manager"),
-        ("Perfil", "perfil"),
-    ]
-    return "\n".join(f"{etiqueta}: {empleado.get(clave, 'no consta')}" for etiqueta, clave in campos)
-
-
-def _bloque_docs(docs: list[dict], faq: list[dict]) -> str:
-    lineas = [f"[{d['id']}] {d['titulo']}: {d['cuerpo']}" for d in docs]
-    lineas += [f"[{f['id']} → {f['doc_id']}] P: {f['pregunta']} R: {f['respuesta_corta']}" for f in faq]
-    return "\n".join(lineas) or "(sin documentos relevantes)"
-
-
-def _historial_reciente(messages: list[dict]) -> list[dict]:
-    """Últimos MAX_HISTORY mensajes (4 turnos = 4 pares usuario/asistente)."""
-    return messages[-MAX_HISTORY:] if MAX_HISTORY > 0 else []
-
-
-def _bloque_historial(messages: list[dict]) -> str:
-    nombres = {"user": "Empleado", "assistant": "Asistente"}
-    lineas = [f"{nombres.get(m['role'], m['role'])}: {_limpiar(m['text'])}" for m in messages]
-    return "\n".join(lineas) or "(primer turno)"
+def texto_historial(historial: list[dict]) -> str:
+    lineas = []
+    for msg in historial:
+        if msg["role"] == "user":
+            quien = "Empleado"
+        else:
+            quien = "Asistente"
+        lineas.append(quien + ": " + limpiar_texto(msg["text"]))
+    if len(lineas) == 0:
+        return "(primer turno)"
+    return "\n".join(lineas)
 
 
 def construir_prompt_chat(empleado: dict, dia: int, docs: list[dict], faq: list[dict],
                           historial: list[dict], pregunta: str) -> str:
-    """Prompt del chat con delimitadores <empleado>, <dia>, <docs>, <historial> y <pregunta>."""
-    c = _contactos()
+    """Monta el prompt con <empleado>, <dia>, <docs>, <historial> y <pregunta>."""
     instrucciones = INSTRUCCIONES_BASE.format(
-        people=c["people_partner"], it=c["it"], onboarding=c["onboarding"]
+        people=CONTACTOS["people_partner"],
+        it=CONTACTOS["it"],
+        onboarding=CONTACTOS["onboarding"],
     )
-    tono = GUIA_PERFIL.get(empleado.get("perfil"), GUIA_PERFIL_DEFECTO)
+
+    perfil = empleado.get("perfil")
+    if perfil in GUIA_PERFIL:
+        tono = GUIA_PERFIL[perfil]
+    else:
+        tono = GUIA_PERFIL_DEFECTO
+
     idioma = empleado.get("idioma_preferido", "es")
-    return (
-        f"{instrucciones}\n\n"
-        f"<empleado>\n{_bloque_empleado(empleado)}\n</empleado>\n\n"
-        f"<dia>\n{GUIA_DIA[dia]}\n</dia>\n\n"
-        f"<docs>\n{_bloque_docs(docs, faq)}\n</docs>\n\n"
-        f"<historial>\n{_bloque_historial(historial)}\n</historial>\n\n"
-        f"<pregunta>\n{_limpiar(pregunta)}\n</pregunta>\n\n"
-        f"{tono}\nResponde en el idioma '{idioma}', de forma breve (máximo 120 palabras)."
-    )
 
-
-# --- Chat ----------------------------------------------------------------------
-
-def _errores_estado(state: dict) -> list[str]:
-    errores = []
-    if not state.get("empleado"):
-        errores.append("El estado no tiene empleado.")
-    if state.get("dia_onboarding") not in DIAS_VALIDOS:
-        errores.append("dia_onboarding debe ser un entero entre 1 y 5.")
-    return errores
+    prompt = instrucciones + "\n\n"
+    prompt += "<empleado>\n" + texto_empleado(empleado) + "\n</empleado>\n\n"
+    prompt += "<dia>\n" + GUIA_DIA[dia] + "\n</dia>\n\n"
+    prompt += "<docs>\n" + texto_docs(docs, faq) + "\n</docs>\n\n"
+    prompt += "<historial>\n" + texto_historial(historial) + "\n</historial>\n\n"
+    prompt += "<pregunta>\n" + limpiar_texto(pregunta) + "\n</pregunta>\n\n"
+    prompt += tono + "\n"
+    prompt += "Responde en el idioma '" + idioma + "', de forma breve (máximo 120 palabras)."
+    return prompt
 
 
 def procesar_turno(state: dict, mensaje: str) -> dict:
-    """Procesa un turno de chat y devuelve {status, mensaje, data}.
+    """Procesa un turno de chat y devuelve un dict con status, mensaje y data."""
+    # 1. Comprobar el estado
+    errores_estado = []
+    if not state.get("empleado"):
+        errores_estado.append("El estado no tiene empleado.")
+    if state.get("dia_onboarding") not in [1, 2, 3, 4, 5]:
+        errores_estado.append("dia_onboarding debe ser un entero entre 1 y 5.")
+    if len(errores_estado) > 0:
+        return respuesta_error("Estado de sesión inválido", errores_estado)
 
-    status: "ok" (respuesta del modelo), "rejected" (sensible o fuera de dominio,
-    sin llamar al modelo) o "error" (input, estado o llamada al modelo fallidos).
-    Solo los turnos "ok" se guardan en el historial.
-    """
-    errores = _errores_estado(state)
-    if errores:
-        return respuesta_error("Estado de sesión inválido", errores)
-
+    # 2. Validar el mensaje (si algo falla, no llamamos al modelo)
     try:
         errores = validar(mensaje)
-        categoria = None if errores else clasificar(mensaje)
-    except Exception as exc:  # fail-closed: si el validador falla, no se llama al modelo
-        return respuesta_error("Input rechazado", [f"Fallo en la validación: {exc}"])
-    if errores:
+    except Exception as e:
+        return respuesta_error("Input rechazado", ["Fallo en la validación: " + str(e)])
+    if len(errores) > 0:
         return respuesta_error("Input rechazado", errores)
-    if categoria != "ok":
-        return _rechazo_por_categoria(categoria)
 
-    empleado, dia = state["empleado"], state["dia_onboarding"]
-    messages = state.setdefault("messages", [])
+    # 3. Clasificar el mensaje
+    try:
+        categoria = clasificar(mensaje)
+    except Exception as e:
+        return respuesta_error("Input rechazado", ["Fallo en la validación: " + str(e)])
+    if categoria != "ok":
+        return respuesta_rechazo(categoria)
+
+    # 4. Contexto, prompt y llamada al modelo
+    empleado = state["empleado"]
+    dia = state["dia_onboarding"]
+    if "messages" not in state:
+        state["messages"] = []
+    historial = state["messages"][-MAX_HISTORY:]  # máximo 4 turnos = 8 mensajes
+
     try:
         docs, faq = seleccionar_contexto(mensaje, empleado, dia)
-        prompt = construir_prompt_chat(empleado, dia, docs, faq, _historial_reciente(messages), mensaje)
+        prompt = construir_prompt_chat(empleado, dia, docs, faq, historial, mensaje)
         texto, metricas = llamar_llm(prompt)
-    except Exception as exc:
-        return respuesta_error("No se pudo completar el turno", [f"{type(exc).__name__}: {exc}"])
+    except Exception as e:
+        return respuesta_error("No se pudo completar el turno", [str(e)])
 
-    messages.append({"role": "user", "text": mensaje})
-    messages.append({"role": "assistant", "text": texto})
-    return respuesta_ok(
-        "Turno completado",
-        {
-            "respuesta": texto,
-            "docs_usados": [d["id"] for d in docs],
-            "faq_usadas": [f["id"] for f in faq],
-            "metricas": metricas,
-        },
-    )
+    # 5. Guardar el turno en el historial (solo si ha ido bien)
+    state["messages"].append({"role": "user", "text": mensaje})
+    state["messages"].append({"role": "assistant", "text": texto})
 
+    docs_usados = []
+    for doc in docs:
+        docs_usados.append(doc["id"])
+    faq_usadas = []
+    for pregunta in faq:
+        faq_usadas.append(pregunta["id"])
 
-# --- Checklist -----------------------------------------------------------------
+    data = {
+        "respuesta": texto,
+        "docs_usados": docs_usados,
+        "faq_usadas": faq_usadas,
+        "metricas": metricas,
+    }
+    return respuesta_ok("Turno completado", data)
+
 
 def generar_checklist(empleado: dict, dia: int) -> dict:
     """Genera el checklist JSON del día de onboarding (1–5)."""
