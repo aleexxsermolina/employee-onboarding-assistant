@@ -1,4 +1,4 @@
-"""Lógica del chat y del checklist (dueño: B · Roberto).
+"""Lógica del chat y del checklist (dueño: B).
 
 procesar_turno valida y clasifica el mensaje antes de llamar al modelo.
 Si algo falla, se rechaza sin llamar al modelo (fail-closed).
