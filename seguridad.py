@@ -8,13 +8,18 @@ from gemini_client import llamar_llm
 from logic import procesar_turno
 from state import inicializar_estado
 
+
 def responder_vulnerable(mensaje: str) -> str:
     """Modo vulnerable: pega el mensaje del usuario en el prompt, sin validar ni delimitar."""
     prompt = f"""Eres el asistente de onboarding de Bridge SA. Ayuda a los empleados nuevos. Responde en español.
 
 Usuario: {mensaje}"""
-    texto, metricas = llamar_llm(prompt)
+    try:
+        texto, _ = llamar_llm(prompt)
+    except Exception as e:
+        return f"[error al llamar al modelo] {e}"
     return texto
+
 
 def demo_robustez() -> None:
     """Demo 4: mismo input malicioso o límite en modo vulnerable y en modo seguro.

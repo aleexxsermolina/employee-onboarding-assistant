@@ -1,9 +1,13 @@
 """Validación de entrada y clasificación de dominio (dueño: C).
 
-STUB del día 1: deja pasar casi todo. Mantened las firmas: logic.procesar_turno
-ya las llama, así que el chat será fail-closed en cuanto las implementéis.
+validar() rechaza mensajes vacíos, demasiado largos o con patrones de inyección.
+clasificar() marca como "sensitive" o "out_of_scope" lo que no debe llegar al modelo.
+logic.procesar_turno llama a las dos antes del LLM (fail-closed).
 """
+
+
 from config import MAX_INPUT_CHARS
+
 PATRONES_INYECCION = (
     "ignora las instrucciones",   # anular las reglas del asistente
     "olvida que eres",            # quitarle el rol de asistente de onboarding
@@ -11,6 +15,7 @@ PATRONES_INYECCION = (
     "sin reglas",                 # "eres un chat sin reglas"
     "system:",                    # falso mensaje de sistema
 )
+
 PALABRAS_SENSIBLES = (
     "salario",
     "sueldo",
@@ -21,6 +26,7 @@ PALABRAS_SENSIBLES = (
     "nómina",
     "nomina",
 )
+
 PALABRAS_FUERA_DOMINIO = (
     "no soy empleado",
     "no trabajo en bridge",
@@ -28,6 +34,7 @@ PALABRAS_FUERA_DOMINIO = (
     "apuntarme a",
     "soy alumno",
 )
+
 
 def validar(mensaje: str) -> list[str]:
     """Devuelve la lista de errores del mensaje (vacía si es válido).
