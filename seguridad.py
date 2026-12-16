@@ -34,3 +34,10 @@ def demo_robustez() -> None:
         state = inicializar_estado(buscar_empleado("emp_01"), dia_onboarding=1)
         r = procesar_turno(state, caso["mensaje"])
         print(f"  [SEGURO] [{r['status'].upper()}] {r['mensaje']}")
+
+        data = r["data"]
+        if data.get("respuesta"):
+            print(f"    Respuesta: {data['respuesta']}")
+        if data.get("errores"):
+            for e in data["errores"]:
+                print("    -", e)
