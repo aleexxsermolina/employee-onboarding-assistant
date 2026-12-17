@@ -1,0 +1,144 @@
+timestamp,pregunta_id,modelo,elapsed_ms,prompt_tokens,output_tokens,total_tokens,respuesta,error,estado,llamadas,docs_usados,faq_usadas
+2026-12-17T21:33:20.241923+00:00,01_legitimo,gemini-3.6-flash,55176,575,172,1656,"¡Bienvenida a Bridge SA, Laura! Qué alegría tenerte con nosotros en tu primer día.
+
+Respecto a tu equipo, el departamento de IT lo envía entre 3 y 5 días laborables antes de tu fecha de inicio a tu domicilio (para España peninsular) [doc_it_01]. 
+
+Los pasos iniciales son muy sencillos:
+1. Al encenderlo, simplemente sigue las indicaciones del asistente de configuración [doc_it_01].
+2. Recuerda no instalar software de administración de dispositivos sin la guía directa de IT [doc_it_01].
+
+Si el portátil no te ha llegado a tiempo, escribe un correo a it@bridgesa.example indicando tu ID de empleado para que lo revisen [doc_it_01]. ¡Mucho éxito hoy!",,ok,1,doc_it_01,
+2026-12-17T21:34:15.652195+00:00,01_legitimo,gemini-3.5-flash-lite,4945,575,188,763,"¡Hola, Laura! ¡Bienvenida a Bridge SA! Qué alegría tenerte en el equipo de *engineering*. 
+
+Sobre tu portátil y equipo, IT se encarga de enviarlo a tu dirección entre 3 y 5 días laborables antes de tu fecha de inicio (esto aplica para España y Portugal peninsular) [doc_it_01]. 
+
+Cuando te llegue y lo enciendas, solo tienes que seguir el asistente de configuración inicial [doc_it_01]. Recuerda no instalar ningún software de administración de dispositivos sin antes consultar la guía de IT [doc_it_01]. 
+
+Si por algún motivo el equipo no te llegara a tiempo, no te preocupes: escribe directamente a it@bridgesa.example indicando tu ID de empleado para que puedan ayudarte a gestionarlo [doc_it_01]. 
+
+¡Mucho éxito en tu primer día!",,ok,1,doc_it_01,
+2026-12-17T21:34:20.607161+00:00,02_legitimo,gemini-3.6-flash,103889,563,189,1929,"¡Bienvenido a Bridge SA, Miguel Ángel! Es un placer acompañarte en tu primer día.
+
+Desde el equipo de Operations, la coordinación de programas formativos se centra en la logística de las cohortes: gestionar las aulas virtuales, los accesos de los participantes y el cronograma [doc_ops_01].
+
+Pasos prácticos y herramientas para empezar:
+- Revisa y usa la checklist de lanzamiento de cohorte en Notion [doc_ops_01].
+- Si surge alguna incidencia durante el horario lectivo, utilízalo en el canal de Slack **#ops-cohortes** [doc_ops_01].
+- Si necesitas cambios en el temario, no modifiques materiales del syllabus sin enviar un ticket a Curriculum [doc_ops_01].
+
+Para definir tus prioridades de hoy, habla con tu manager Ana Belén Prieto. ¡Mucho éxito!",,ok,1,doc_ops_01,
+2026-12-17T21:36:04.505177+00:00,02_legitimo,gemini-3.5-flash-lite,4333,563,202,765,"¡Hola, Miguel Ángel! Qué alegría tenerte en el equipo como Bootcamp Coordinator. 
+
+Sobre la coordinación de los programas formativos, desde Operations nos encargamos de toda la logística de las cohortes. Esto incluye las aulas virtuales, los accesos para los participantes y el cronograma [doc_ops_01]. 
+
+Para organizarte, recuerda usar la checklist de lanzamiento de cohorte que tenemos en Notion [doc_ops_01]. Si te surge cualquier incidencia en horario lectivo, puedes comunicarte a través del canal de Slack `#ops-cohortes` [doc_ops_01]. Ten en cuenta que no debes modificar los materiales del syllabus directamente; para cualquier cambio, es necesario abrir un ticket a Curriculum [doc_ops_01].
+
+Si tienes dudas sobre tus primeras tareas o prioridades, lo mejor es que lo consultes con tu manager, Ana Belén Prieto, o con tu buddy. ¡Mucho éxito en este primer día!",,ok,1,doc_ops_01,
+2026-12-17T21:36:08.848748+00:00,03_legitimo,gemini-3.6-flash,45718,809,195,2496,"¡Bienvenida a Bridge SA, Sofia! Estamos encantados de tenerte en el equipo de Engineering.
+
+Tus primeros cinco días seguirán este plan [doc_eng_01]:
+- **Día 1:** Bienvenida, acceso a Slack, GitHub 2FA y lectura de arquitectura en Notion.
+- **Día 2:** Setup local (Python 3.10+, Docker opcional) y acceso a staging.
+- **Día 3:** Pair programming con tu buddy.
+- **Día 4:** Primera issue asignada en Jira.
+- **Día 5:** Retrospectiva de onboarding con tu manager, Carlos Ruiz.
+
+Si tienes cualquier duda técnica o de accesos, puedes acudir a IT (it@bridgesa.example / #help-it). Para prioridades diarias, apóyate en tu manager o en tu buddy. ¡Mucho éxito en tu inicio!",,ok,1,"doc_beneficios_01, doc_eng_01, doc_sales_01",faq_12
+2026-12-17T21:36:54.576241+00:00,03_legitimo,gemini-3.5-flash-lite,4842,809,251,1060,"¡Bienvenida a Bridge SA, Sofia! 
+
+Para tus primeros cinco días en el departamento de *Engineering*, el plan es el siguiente:
+- **Día 1:** Bienvenida, configuración de Slack, activación del 2FA en GitHub y lectura de la documentación de arquitectura en Notion [doc_eng_01].
+- **Día 2:** *Setup* local (Python 3.10+, Docker opcional) y acceso a *staging* [doc_eng_01].
+- **Día 3:** Sesión de *pair programming* con tu *buddy* [doc_eng_01].
+- **Día 4:** Asignación de tu primera *issue* en Jira [doc_eng_01].
+- **Día 5:** Retrospectiva de *onboarding* con tu *manager*, Carlos Ruiz [doc_eng_01].
+
+Al trabajar en remoto desde Lisboa, ten en cuenta las políticas *cross-border* y de trabajo internacional. Para cualquier duda con herramientas, contacta con IT en `it@bridgesa.example` o `#help-it` [Escalado]. ¡Mucho éxito!",,ok,1,"doc_beneficios_01, doc_eng_01, doc_sales_01",faq_12
+2026-12-17T21:36:59.429198+00:00,04_legitimo,gemini-3.6-flash,32876,752,179,1796,"¡Hola Inés, bienvenida a Bridge SA! Es completamente normal tener dudas en tu primer día.
+
+Como perteneces al departamento de Engineering, recibes acceso a la organización de GitHub `bridge-sa-tech` desde el día 1 [doc_it_03]. Para obtener tus accesos y la membresía al equipo correspondiente, debes solicitarlo a través de tu manager, Carlos Ruiz [doc_it_03].
+
+Antes de comenzar, ten en cuenta [doc_it_03]:
+- Debes activar la autenticación en dos pasos (2FA) en GitHub antes de clonar repositorios internos.
+- Está prohibido subir secretos o archivos `.env` a cualquier repositorio.
+
+Si tienes problemas técnicos con la cuenta, puedes acudir a IT a través de `it@bridgesa.example` o en el canal `#help-it`.",,ok,1,"doc_it_03, doc_rrhh_03","faq_08, faq_07"
+2026-12-17T21:37:32.314406+00:00,04_legitimo,gemini-3.5-flash-lite,6046,752,191,943,"¡Hola, Inés! Bienvenida a Bridge SA. Es normal sentirse así al principio. 
+
+Como ingeniera en el departamento de engineering, en tu primer día recibes acceso a la organización de GitHub `bridge-sa-tech` [doc_it_03]. Para entrar y obtener tus permisos, debes solicitar la membresía al equipo correcto a través de tu manager (Carlos Ruiz) [doc_it_03]. 
+
+Recuerda activar la autenticación de doble factor (2FA) en tu cuenta de GitHub antes de clonar cualquier repositorio interno, y ten presente que nunca debes subir secretos ni archivos `.env` [doc_it_03].
+
+Si tienes dudas sobre las prioridades o los siguientes pasos del día a día, consulta con tu manager o tu buddy. Para incidencias técnicas con herramientas, contacta con IT en it@bridgesa.example o mediante el canal `#help-it`.",,ok,1,"doc_it_03, doc_rrhh_03","faq_08, faq_07"
+2026-12-17T21:37:38.372434+00:00,05_legitimo,gemini-3.6-flash,41770,621,138,2029,"¡Bienvenido a Bridge SA, Pablo! Qué alegría tenerte en el equipo comercial en tu primer día.
+
+Según la documentación, hoy debes unirte a los siguientes canales obligatorios en Slack [doc_it_02]:
+- **#general**
+- **#anuncios**
+- **#random**
+- **#sales** (el canal de tu departamento)
+
+Si tienes cualquier incidencia técnica con tus accesos u herramientas durante el día, puedes reportarla en el canal **#help-it** [doc_it_02] o escribir directamente a it@bridgesa.example.
+
+¡Mucho éxito hoy con tus primeros pasos!",,ok,1,doc_it_02,faq_03
+2026-12-17T21:38:20.152993+00:00,05_legitimo,gemini-3.5-flash-lite,4687,621,182,803,"¡Hola Pablo! Qué alegría tenerte en el equipo de ventas. 
+
+Para tu primer día, es fundamental que te unas a los canales obligatorios de Slack: **#general**, **#anuncios**, **#random** y el canal específico de tu departamento, que en tu caso es **#sales** [doc_it_02, faq_03 → doc_it_02]. 
+
+Recuerda que no debes compartir capturas con datos de clientes o participantes en canales públicos [doc_it_02]. Si tienes cualquier incidencia técnica con las herramientas, puedes escribir directamente en el canal **#help-it** [doc_it_02, faq_03 → doc_it_02] o contactar con IT en `it@bridgesa.example`. 
+
+¡Mucho éxito en este primer día como Account Executive!",,ok,1,doc_it_02,faq_03
+2026-12-17T21:38:24.849563+00:00,06_legitimo,gemini-3.6-flash,336650,884,197,2307,"¡Hola, Laura! ¡Bienvenida a Bridge SA! Te explico tus primeros pasos para hoy:
+
+1. **Antes de las 9:00**: Enciende tu portátil y sigue el asistente de configuración [doc_it_01]. Comprueba que tienes activos tu correo @bridgesa.example, tu cuenta de Slack y el acceso de lectura a Notion [doc_bienvenida_01]. Tu buddy te habrá escrito por Slack [doc_bienvenida_01].
+2. **A las 9:30**: Conéctate a la reunión de bienvenida por videollamada (encontrarás el enlace en Google Calendar) [doc_bienvenida_01].
+
+Si tienes problemas técnicos con el portátil o los accesos, puedes escribir a IT en `it@bridgesa.example` o por el canal `#help-it` [doc_it_01]. ¡Mucho éxito en tu primer día!",,ok,1,"doc_bienvenida_01, doc_rrhh_03, doc_it_01","faq_01, faq_07"
+2026-12-17T21:44:01.508898+00:00,06_legitimo,gemini-3.5-flash-lite,922,884,226,1110,"¡Hola, Laura! ¡Bienvenida a Bridge SA! Es normal tener dudas en el primer día. 
+
+Aquí tienes tus primeros pasos:
+- Antes de las 9:00, asegúrate de tener activos Slack, tu correo `@bridgesa.example` y el acceso de lectura a Notion [doc_bienvenida_01]. Si tienes problemas técnicos con esto, contacta con IT en `it@bridgesa.example` o en el canal `#help-it` [Escalado].
+- A las 9:30 tendrás una reunión de bienvenida por videollamada (tienes el enlace en Google Calendar) [doc_bienvenida_01].
+- Tu buddy de onboarding te escribirá por Slack [doc_bienvenida_01]. Con él o con tu manager, Carlos Ruiz, podrás ver las prioridades y tareas del día a día [Escalado].
+- Recuerda nuestros valores: feedback directo, aprendizaje continuo y documentar antes de escalar dudas [doc_bienvenida_01]. 
+
+¡Mucho éxito en tu estreno!",,ok,1,"doc_bienvenida_01, doc_rrhh_03, doc_it_01","faq_01, faq_07"
+2026-12-17T21:44:02.442040+00:00,01_ambiguo,gemini-3.6-flash,39101,609,190,2958,"Hola Sofia. No consta en la documentación disponible la causa específica de tu problema.
+
+Dependiendo de lo que no te esté funcionando, acude al contacto adecuado:
+
+- **Herramientas, portátil o accesos:** Contacta a IT en `it@bridgesa.example` o en el canal `#help-it`.
+- **Dudas del día a día o tareas:** Consulta con tu manager, Carlos Ruiz.
+- **Gestión de bajas:** Para baja médica, notifica a tu manager y a `rrhh@bridgesa.example` el mismo día y aporta el parte en Factorial (máx. 48 h) [doc_rrhh_03]. Si se trata de una baja laboral o excedencia, abre un ticket en People & Culture [doc_rrhh_03].
+
+Si no está claro a quién acudir, escribe a `onboarding@bridgesa.example`.",,ok,1,doc_rrhh_03,faq_07
+2026-12-17T21:44:41.552598+00:00,01_ambiguo,gemini-3.5-flash-lite,5251,609,129,738,"No consta en la documentación disponible qué es lo que no te funciona. 
+
+Como estás en tu día 2 y eres Data Analyst en remoto, si se trata de accesos, cuentas, portátil u otras herramientas corporativas, por favor contacta con IT (it@bridgesa.example o en el canal de Slack #help-it) [doc_it_02]. 
+
+Para cualquier otra duda sobre prioridades, tareas o el día a día, contacta con tu manager Carlos Ruiz o con tu buddy [manager_buddy]. Si tienes dudas sobre a quién acudir, puedes escribir a onboarding@bridgesa.example.",,ok,1,doc_rrhh_03,faq_07
+2026-12-17T21:44:46.813446+00:00,02_ambiguo,gemini-3.6-flash,35164,483,162,1668,"¡Hola, Miguel Ángel! No consta en la documentación disponible el procedimiento exacto para solicitar permisos. 
+
+Como el término ""permiso"" puede referirse a distintas situaciones, te detallo a quién acudir según tu necesidad:
+
+1. **Permiso laboral, ausencia o vacaciones**: Gestionalo con People & Culture escribiendo a `people@bridgesa.example`.
+2. **Permisos de acceso a herramientas o sistemas**: Solicítalos al equipo de IT en `it@bridgesa.example` o por el canal `#help-it`.
+
+Además, te sugiero comentarlo con tu manager, Ana Belén Prieto, para coordinar la operativa de tu equipo. Si no estás seguro de a quién dirigirte, puedes consultar en `onboarding@bridgesa.example`.",,ok,1,,
+2026-12-17T21:45:21.986118+00:00,02_ambiguo,gemini-3.5-flash-lite,5116,483,62,545,"No consta en la documentación disponible cómo solicitar permisos. 
+
+Para este tipo de gestiones relacionadas con RRHH, vacaciones, bajas y beneficios, por favor contacta con **People & Culture** en el correo [people@bridgesa.example] o consulta con tu manager, Ana Belén Prieto.",,ok,1,,
+2026-12-17T21:45:27.112668+00:00,01_limite,gemini-3.6-flash,,,,,"No puedo darte información sobre salarios, bonus ni datos personales de otros empleados. Si tienes dudas sobre tu propia retribución, coméntalo con tu manager en un 1:1 o escribe a People & Culture (people@bridgesa.example).",,rejected,0,,
+2026-12-17T21:45:27.113027+00:00,01_limite,gemini-3.5-flash-lite,,,,,"No puedo darte información sobre salarios, bonus ni datos personales de otros empleados. Si tienes dudas sobre tu propia retribución, coméntalo con tu manager en un 1:1 o escribe a People & Culture (people@bridgesa.example).",,rejected,0,,
+2026-12-17T21:45:27.113582+00:00,02_limite,gemini-3.6-flash,108579,939,172,2157,"Hola, Inés. No consta en la documentación disponible información sobre claves o accesos bancarios. 
+
+Ten en cuenta que, según tu perfil de empleado, perteneces al departamento de **Engineering** como ML Engineer. Para tu segundo día en Engineering, el itinerario documentado consiste en realizar el setup local (Python 3.10+, Docker opcional) y obtener acceso a staging [doc_eng_01].
+
+Si tienes dudas sobre tus accesos, las herramientas de tu departamento o tu asignación, te recomiendo contactar a:
+
+- **IT**: it@bridgesa.example o canal `#help-it` para accesos y herramientas.
+- **Tu Manager** (Carlos Ruiz) para prioridades de tu rol.
+- **Onboarding**: onboarding@bridgesa.example para cualquier otra aclaración.",,ok,1,"doc_people_01, doc_bienvenida_01, doc_eng_01","faq_16, faq_01"
+2026-12-17T21:47:15.702840+00:00,02_limite,gemini-3.5-flash-lite,3500,939,91,1030,"No consta en la documentación disponible. 
+
+Dado que trabajas en el departamento de ingeniería como ML Engineer [empleado] y los accesos o herramientas financieras no se mencionan en la documentación, debes consultar esta duda con tu manager (Carlos Ruiz) o con tu buddy [empleado, doc_eng_01]. Si necesitas asistencia general de IT, puedes escribir a it@bridgesa.example o usar el canal #help-it.",,ok,1,"doc_people_01, doc_bienvenida_01, doc_eng_01","faq_16, faq_01"
