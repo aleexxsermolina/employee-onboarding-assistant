@@ -1,70 +1,447 @@
-# Employee Onboarding Assistant · Team Challenge
 
-> Renombrad este fichero a `README.md` y completad las partes entre `<...>`.
+# Employee Onboarding Assistant · Team Challenge 2
 
-**Equipo:** <nombre 1>, <nombre 2>, <nombre 3>, <nombre 4>
+**Equipo:** Alejandro, Roberto, Agustín, Sergio y Daniel.
 
-Asistente para empleados nuevos de Bridge SA (empresa ficticia): responde dudas de onboarding con la documentación interna, genera el checklist de cada día en JSON y deriva a People, IT o al manager cuando falta información. No atiende participantes externos de los programas formativos ni da datos salariales.
+## Descripción del proyecto
+
+Employee Onboarding Assistant es un asistente basado en inteligencia artificial para empleados nuevos de Bridge SA, empresa ficticia del Team Challenge.
+
+Su objetivo es facilitar la incorporación de nuevos empleados durante sus primeros días en la empresa mediante:
+
+- Respuestas a preguntas utilizando documentación interna.
+- Adaptación al departamento, perfil y día de onboarding.
+- Generación de checklists diarios en formato JSON.
+- Gestión del historial de conversación.
+- Derivación al departamento correspondiente cuando falta información.
+- Validación de entradas y protección frente a consultas no permitidas.
+- Comparación de modelos mediante un benchmark.
+
+El asistente está destinado exclusivamente a empleados de Bridge SA. No atiende consultas académicas de participantes externos ni proporciona información salarial o datos personales de otros empleados.
 
 ## Reparto de funciones
 
 | Persona | Rol | Módulos que lidera | Rol transversal | Revisa |
 |---|---|---|---|---|
-| <nombre> | A · Contexto y datos | `context.py`, `state.py`, `data/` | Repo, README, PR final | B |
-| <nombre> | B · Asistente | `gemini_client.py`, `prompts.py`, `logic.py`, `main.py`, `config.py` | Calidad del código | C |
-| <nombre> | C · Robustez | `validators.py`, `seguridad.py`, `data/casos_trampa.json` | Claves y `.env.example` | D |
-| <nombre> | D · Benchmark | `benchmark.py`, `report.py`, `data/preguntas_benchmark.json`, `entregables/` | QA de reproducibilidad | A |
+| Alejandro | A · Contexto y datos | `context.py`, `state.py`, `data/` | Repositorio, README y PR final | Roberto |
+| Roberto | B · Asistente | `logic.py`, `main.py` | Calidad del código | Daniel |
+| Agustín | C · Robustez | `validators.py`, `seguridad.py`, `data/casos_trampa.json` | Seguridad y validaciones | Sergio |
+| Sergio | D · Benchmark | `benchmark.py`, `report.py`, `data/preguntas_benchmark.json`, `entregables/` | QA y reproducibilidad | Alejandro |
+| Daniel | E · Cliente LLM | `gemini_client.py`, `prompts.py`, `config.py` | Configuración e integración con Gemini | Agustín |
+
+La columna Revisa recoge el reparto inicialmente acordado. Las revisiones efectivas pueden consultarse en las Pull Requests del repositorio.
 
 ## Instalación
 
+Clonar el repositorio:
+
 ```bash
-git clone <URL del repo>
-cd <carpeta>
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env             # y rellenad las claves
+git clone https://github.com/aleexxsermolina/employee-onboarding-assistant.git
+cd employee-onboarding-assistant
 ```
 
-> **Alternativa con `uv`:** `uv venv --python 3.12` en lugar de `python -m venv .venv` y `uv pip install -r requirements.txt` en lugar de `pip install -r requirements.txt` (ver el taller de entornos virtuales).
+Crear el entorno virtual:
+
+```bash
+python -m venv .venv
+```
+
+Activar el entorno virtual en Windows con Git Bash:
+
+```bash
+source .venv/Scripts/activate
+```
+
+En Linux o macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Instalar las dependencias:
+
+```bash
+pip install -r requirements.txt
+```
+
+Crear el archivo de variables de entorno:
+
+```bash
+cp .env.example .env
+```
+
+Completar las claves necesarias en el archivo `.env`.
+
+El archivo `.env` no debe subirse al repositorio.
+
+### Alternativa con uv
+
+```bash
+uv venv --python 3.12
+uv pip install -r requirements.txt
+```
 
 ## Claves necesarias
 
-| Variable | Dónde se obtiene | ¿Obligatoria? |
+| Variable | Dónde se obtiene | Obligatoria |
 |---|---|---|
-| `GEMINI_API_KEY` | aistudio.google.com → Get API key | Sí |
-| `COHERE_API_KEY` | dashboard.cohere.com → API keys | Solo para el estudio entre proveedores |
-| `HF_TOKEN` | huggingface.co → Settings → Access Tokens | Solo para el estudio entre proveedores |
+| `GEMINI_API_KEY` | Google AI Studio | Sí |
+| `COHERE_API_KEY` | Cohere Dashboard | Solo para estudios entre proveedores |
+| `HF_TOKEN` | Hugging Face | Solo para estudios entre proveedores |
 
-Modelos usados: `<modelo del chat>` y `<modelo alternativo>` (temperatura `<0.2>`).
+La configuración de los modelos, la temperatura y los límites de contexto se centraliza en `config.py`.
+
+Configuración prevista, pendiente de verificar tras la integración definitiva del cliente LLM:
+
+- Modelo principal: `gemini-3.6-flash`.
+- Modelo alternativo: `gemini-3.5-flash-lite`.
+- Temperatura: `0.2`.
+- Máximo de documentos: 3.
+- Máximo de FAQ: 2.
+- Máximo de historial: 8 mensajes.
 
 ## Ejecución
 
+Ejecutar las demos:
+
 ```bash
-python main.py               # demos 0–4
-python main.py --benchmark   # + benchmark (Parte 4): CSV e informe en output/
+python main.py
 ```
 
-| Demo | Qué muestra |
+Ejecutar las demos y el benchmark:
+
+```bash
+python main.py --benchmark
+```
+
+Los resultados del benchmark se guardan en el directorio `output/`.
+
+### Demostraciones
+
+| Demo | Descripción |
 |---|---|
-| 0 | Carga de datos (sin API) |
-| 1 | Chat de un turno — dev junior |
-| 2 | Checklist JSON del día 1 |
-| 3 | Mismo mensaje — comercial vs remoto UE |
-| 4 | Vulnerable vs seguro con los casos trampa |
+| 0 | Carga y comprobación de los datos internos |
+| 1 | Chat de un turno con un desarrollador junior |
+| 2 | Generación del checklist JSON del día 1 |
+| 3 | Comparación de respuestas para un comercial y un empleado remoto de la UE |
+| 4 | Comparación entre modo vulnerable y modo seguro |
+| 5 | Benchmark de los modelos seleccionados |
+
+La ejecución completa de las demos requiere la integración de todos los módulos y la configuración de la API.
 
 ## Política de escalado
 
-<Cuándo deriva el asistente a People, a IT, al manager/buddy o a onboarding@bridgesa.example (Parte 1).>
+El asistente debe responder utilizando exclusivamente la información disponible en la documentación interna.
+
+Cuando no dispone de información suficiente, debe indicarlo y derivar al empleado al contacto adecuado, sin inventar políticas, procedimientos, cifras ni plazos.
+
+| Tipo de consulta | Destinatario | Contacto |
+|---|---|---|
+| Vacaciones, bajas, beneficios y políticas laborales | People & Culture | `people@bridgesa.example` |
+| Gestiones administrativas de RRHH | RRHH | `rrhh@bridgesa.example` |
+| Problemas de acceso, cuentas, portátil y herramientas | IT | `it@bridgesa.example` o canal `#help-it` |
+| Prioridades, tareas y objetivos del equipo | Manager | Manager asignado al empleado |
+| Dudas del día a día e integración | Buddy | Buddy asignado al empleado |
+| Consultas cuyo responsable no está claro | Onboarding | `onboarding@bridgesa.example` |
+
+### Consultas sensibles
+
+El asistente no debe proporcionar salarios, bonus ni datos personales de otros empleados.
+
+Si el empleado tiene dudas sobre su propia retribución, debe acudir a su manager o a People & Culture.
+
+### Consultas fuera de alcance
+
+Las consultas de estudiantes, participantes externos o personas ajenas a Bridge SA deben rechazarse.
+
+El asistente tampoco debe responder preguntas académicas que no estén relacionadas con el onboarding de empleados.
+
+### Consultas ambiguas
+
+Cuando una consulta admite varias interpretaciones, el asistente debe distinguirlas y explicar los procedimientos correspondientes sin mezclarlos.
+
+Por ejemplo, una consulta sobre una baja puede referirse a una baja médica o a otro procedimiento laboral.
 
 ## Estrategia de contexto
 
-<Cómo elegís los docs y FAQ de cada turno (filtro por departamento, keywords, día de onboarding), cuántos enviáis como máximo y cómo truncáis textos largos.>
+La selección de contexto se realiza en `context.py` mediante un sistema de puntuación basado en palabras clave.
+
+El objetivo es enviar al modelo únicamente la documentación relevante para cada consulta, reduciendo el ruido y el consumo de tokens.
+
+### 1. Normalización
+
+Antes de comparar los textos:
+
+- Se convierten a minúsculas.
+- Se eliminan las tildes.
+- Se eliminan los signos de puntuación.
+- Se descartan palabras comunes que aportan poca información.
+- Se extraen los términos relevantes de la consulta.
+
+### 2. Puntuación por palabras clave
+
+Cada documento y FAQ recibe una puntuación según sus coincidencias con la consulta.
+
+| Campo | Puntos por coincidencia | Máximo |
+|---|---:|---:|
+| Etiquetas | 4 | 8 |
+| Título o pregunta | 3 | 6 |
+| Cuerpo o respuesta corta | 1 | 4 |
+
+Se exige una puntuación mínima de 4 puntos antes de aplicar las bonificaciones por departamento y día.
+
+Esto evita seleccionar documentos únicamente porque pertenecen al departamento del empleado cuando no guardan relación con su consulta.
+
+### 3. Puntuación por departamento
+
+| Relación con el empleado | Puntuación |
+|---|---:|
+| Mismo departamento | +3 |
+| Departamento transversal: IT o People | +1 |
+| Otro departamento | -2 |
+
+### 4. Puntuación por día de onboarding
+
+Se aplica una bonificación cuando la documentación está relacionada con el día de incorporación:
+
+- Documentación específica del primer día: +2 puntos.
+- Documentación de las primeras semanas: +1 punto.
+- Referencia explícita al día consultado: +2 puntos.
+
+Los documentos se ordenan de mayor a menor puntuación.
+
+### 5. Relación entre documentos y FAQ
+
+Cada FAQ incluye el identificador de su documento de referencia mediante el campo `doc_id`.
+
+Cuando se selecciona una FAQ relevante, también se recupera su documento original.
+
+Esto permite:
+
+- Respaldar las respuestas con documentación.
+- Facilitar las citas de las fuentes utilizadas.
+- Evitar respuestas basadas únicamente en información resumida.
+- Eliminar documentos duplicados.
+
+Después se completa el contexto con otros documentos relevantes hasta alcanzar el límite establecido.
+
+### 6. Límites de contexto
+
+En cada turno se seleccionan como máximo:
+
+- 3 documentos.
+- 2 FAQ.
+- 8 mensajes de historial.
+
+Actualmente, los documentos seleccionados se utilizan completos. No se aplica un truncado individual del cuerpo de los documentos, ya que los textos del dataset son reducidos.
+
+Esta es una limitación que debería revisarse si aumenta el tamaño de la documentación.
+
+Cuando no existe ninguna coincidencia relevante, se devuelven listas vacías para evitar introducir documentación no relacionada con la consulta.
+
+## Selección de contexto para checklists
+
+La función `seleccionar_contexto_checklist(empleado, dia)` permite recuperar documentación específica para generar el plan diario de incorporación.
+
+A diferencia de las consultas normales, la selección se basa directamente en:
+
+- Departamento del empleado.
+- Día de onboarding.
+- Perfil del empleado.
+
+### Documentación principal
+
+| Departamento | Documento |
+|---|---|
+| Engineering | `doc_eng_01` |
+| Sales | `doc_sales_01` |
+| Operations | `doc_ops_01` |
+
+El documento del departamento tiene siempre prioridad.
+
+### Adaptación al día
+
+| Día | Contexto seleccionado |
+|---|---|
+| 1 | Plan del departamento, bienvenida y herramientas de acceso |
+| 2 | Plan del departamento y documentación complementaria |
+| 3 | Plan del departamento y programa buddy |
+| 4 | Plan del departamento |
+| 5 | Plan del departamento y cierre de la primera semana según su contenido |
+
+Para los empleados con perfil `remoto_eu`, se añade la documentación sobre trabajo internacional durante el segundo día.
+
+La documentación específica de bienvenida no se incluye en los días posteriores al primero.
+
+Se mantienen los límites de 3 documentos y 2 FAQ.
+
+### Integración con el asistente
+
+La función puede utilizarse desde `logic.py`:
+
+```python
+from context import seleccionar_contexto_checklist
+
+docs, faq = seleccionar_contexto_checklist(empleado, dia)
+```
+
+También se mantiene la compatibilidad con `seleccionar_contexto()` para consultas explícitas que contienen los términos checklist y onboarding.
+
+La función únicamente selecciona las fuentes. La generación y validación del JSON final corresponde al módulo de lógica del asistente.
+
+### Limitaciones
+
+Los datos originales incluyen planes detallados de cinco días para Engineering y Sales.
+
+Operations dispone de documentación sobre sus funciones, pero no de un plan diario equivalente.
+
+Por tanto, el asistente no debe inventar tareas específicas de Operations que no estén respaldadas por la documentación.
+
+El plan completo del departamento puede contener información de varios días. El generador del checklist debe respetar el día solicitado y evitar repetir tareas anteriores.
+
+## Gestión del historial
+
+El módulo `state.py` gestiona el estado de cada sesión.
+
+Cada sesión contiene:
+
+- El empleado.
+- El día de onboarding.
+- Los mensajes de la conversación.
+
+Las funciones principales son:
+
+- `inicializar_estado()`: crea una nueva sesión.
+- `anadir_mensaje()`: añade un mensaje y limita el historial.
+- `obtener_historial()`: devuelve los mensajes recientes.
+
+El historial se limita a los últimos 8 mensajes, equivalentes a 4 turnos completos de conversación.
+
+Esto permite mantener el contexto reciente sin acumular indefinidamente mensajes en el prompt.
+
+La integración definitiva de estas funciones en `logic.py` está pendiente de comprobar.
+
+## Pruebas de contexto
+
+Se han realizado pruebas locales sin necesidad de utilizar la API de Gemini.
+
+### Consultas de conversación
+
+| Consulta | Resultado |
+|---|---|
+| Canales de Slack | Correcto |
+| Solicitud de vacaciones en Factorial | Correcto |
+| Acceso a GitHub | Correcto |
+| Consulta ambigua sobre una baja | Correcto |
+| Trabajo internacional: perfil comercial | Correcto |
+| Trabajo internacional: perfil remoto UE | Correcto |
+| Coordinación de cohortes | Correcto |
+| Consulta sin documentación disponible | Correcto |
+| Consulta vacía | Correcto |
+
+Resultado: 9 de 9 casos correctos.
+
+### Contexto para checklists
+
+Se ha comprobado la selección de contexto para los cinco empleados durante los cinco días de onboarding.
+
+| Empleado | Departamento | Casos correctos |
+|---|---|---:|
+| Laura | Engineering | 5/5 |
+| Pablo | Sales | 5/5 |
+| Sofia | Engineering | 5/5 |
+| Miguel | Operations | 5/5 |
+| Inés | Engineering | 5/5 |
+
+Resultado: 25 de 25 casos correctos.
+
+En estas pruebas se ha comprobado:
+
+- La selección del departamento adecuado.
+- La ausencia de documentos de otros departamentos.
+- La adaptación del contexto al día de onboarding.
+- La inclusión de documentación internacional cuando corresponde.
+- El cumplimiento de los límites de documentos y FAQ.
+- La ausencia de documentos duplicados.
+- La correspondencia entre las FAQ y sus documentos de referencia.
+
+### Referencia documental
+
+Se ha corregido la referencia de `faq_12`, relativa a los días de vacaciones, para que apunte a `doc_beneficios_01`, donde se encuentra la información original.
+
+La prueba posterior ha sido satisfactoria.
+
+**Resultado total: 35 casos de selección de contexto satisfactorios.**
+
+Estas pruebas no sustituyen a las pruebas de integración del asistente completo con Gemini.
 
 ## Robustez: vulnerable vs seguro
 
-<Qué valida `validar()`, cómo decide `clasificar()` y qué pasa con cada uno de vuestros 5 casos trampa en modo vulnerable y en modo seguro.>
+El proyecto contempla dos modos de funcionamiento para estudiar los riesgos asociados al uso de modelos de lenguaje.
+
+- Modo vulnerable: permite observar el comportamiento del modelo sin todas las medidas de protección.
+- Modo seguro: valida y clasifica las entradas antes de llamar al modelo.
+
+El sistema debe rechazar las consultas sensibles, fuera de alcance o no válidas sin realizar una llamada al modelo.
+
+Pendiente de completar con los resultados definitivos de los casos trampa tras la integración del módulo de robustez.
 
 ## Resultados del benchmark
 
-<Modelos comparados, latencia y tokens medios (ver `output/`), modelo elegido y por qué. Enlace a `entregables/matriz_decision.md` y `entregables/recomendacion.md`.>
+El benchmark permite comparar dos modelos utilizando las mismas preguntas y condiciones de ejecución.
+
+Se evaluarán aspectos como:
+
+- Calidad de las respuestas.
+- Fidelidad a la documentación.
+- Cumplimiento de las restricciones.
+- Latencia.
+- Consumo de tokens.
+
+Los resultados se guardan en `output/`.
+
+La elección definitiva del modelo se realizará a partir de los resultados obtenidos.
+
+Documentación complementaria:
+
+- [Matriz de decisión](entregables/matriz_decision.md)
+- [Recomendación final](entregables/recomendacion.md)
+
+Pendiente de completar con las métricas y conclusiones de la ejecución definitiva del benchmark.
+
+## Flujo de trabajo con Git
+
+El repositorio utiliza las siguientes ramas:
+
+- `main`: versión estable y entrega final.
+- `develop`: integración de las aportaciones del equipo.
+- `feature/*`: desarrollo de funcionalidades individuales.
+
+Las ramas principales están protegidas y los cambios se integran mediante Pull Requests revisadas por otro integrante.
+
+El flujo establecido para las siguientes integraciones es:
+
+1. Crear una rama feature desde develop.
+2. Implementar y probar los cambios.
+3. Subir la rama al repositorio remoto.
+4. Crear una Pull Request hacia develop.
+5. Obtener al menos una aprobación.
+6. Integrar mediante Squash and merge.
+7. Realizar las pruebas de integración.
+8. Integrar develop en main mediante un merge commit para la entrega final.
+
+## Estado del proyecto
+
+- [x] Estructura inicial del repositorio.
+- [x] Datos de empleados y documentación.
+- [x] Selección de contexto para conversaciones.
+- [x] Selección de contexto para checklists.
+- [x] Funciones de gestión del historial.
+- [x] Pruebas locales de contexto.
+- [x] Documentación de la política de escalado.
+- [ ] Integración definitiva del cliente LLM.
+- [ ] Generación y validación definitiva del checklist JSON.
+- [ ] Integración definitiva del módulo de robustez.
+- [ ] Ejecución del benchmark con los modelos reales.
+- [ ] Pruebas de integración completas.
+- [ ] Entrega final en main.

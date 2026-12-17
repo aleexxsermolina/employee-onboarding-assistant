@@ -1,8 +1,8 @@
 
 """Carga y selección de contexto (dueño: A).
 
-Carga los documentos y FAQ y selecciona los más relevantes
-según las palabras clave, el departamento y el día de onboarding.
+Selecciona documentos y FAQ según la consulta, el departamento,
+el perfil del empleado y el día de onboarding.
 """
 
 import json
@@ -23,9 +23,13 @@ STOP_WORDS = {
 
 DEPARTAMENTOS_TRANSVERSALES = {"people", "it"}
 
-# Puntuación mínima de palabras clave para considerar
-# un documento o FAQ suficientemente relevante.
 MIN_KEYWORD_SCORE = 4
+
+PLANES_DEPARTAMENTO = {
+    "engineering": "doc_eng_01",
+    "sales": "doc_sales_01",
+    "operations": "doc_ops_01"
+}
 
 
 def _cargar(nombre: str) -> list[dict]:
@@ -53,6 +57,7 @@ def _normalizar(texto: str) -> str:
     """Pasa el texto a minúsculas y elimina tildes y signos."""
 
     texto = unicodedata.normalize("NFD", str(texto))
+
     texto = "".join(
         caracter for caracter in texto
         if unicodedata.category(caracter) != "Mn"
@@ -122,12 +127,12 @@ def _puntuacion_departamento(
     documento: dict,
     empleado: dict
 ) -> int:
-    """Valora la relación entre el departamento y el documento."""
+    """Valora la relación entre empleado y documento."""
 
     departamento_doc = documento.get("departamento", "").lower()
     departamento_emp = empleado.get("departamento", "").lower()
 
-    if departamento_doc == departamento_emp:
+    if departamento_doc and departamento_doc == departamento_emp:
         return 3
 
     if departamento_doc in DEPARTAMENTOS_TRANSVERSALES:
@@ -140,12 +145,7 @@ def _puntuacion_departamento(
 
 
 def _puntuacion_dia(documento: dict, dia: int) -> int:
-    """Valora la relación del documento con el día de onboarding."""
-
-    try:
-        dia = int(dia)
-    except (TypeError, ValueError):
-        return 0
+    """Valora la relación con el día de onboarding."""
 
     if dia < 1:
         return 0
@@ -176,6 +176,100 @@ def _puntuacion_dia(documento: dict, dia: int) -> int:
     return puntos
 
 
+def seleccionar_contexto_checklist(
+    empleado: dict,
+    dia: int
+) -> tuple[list[dict], list[dict]]:
+    """Selecciona contexto específico para el plan diario."""
+
+    if dia not in range(1, 6):
+        raise ValueError("El día de onboarding debe estar entre 1 y 5")
+
+    docs = cargar_docs()
+    faq = cargar_faq()
+
+    departamento = empleado.get("departamento", "").lower()
+    perfil = empleado.get("perfil", "")
+
+    docs_por_id = {
+        documento["id"]: documento
+        for documento in docs
+    }
+
+    ids_prioritarios = []
+
+    # Primero, el plan del departamento del empleado.
+    plan = PLANES_DEPARTAMENTO.get(departamento)
+
+    if plan:
+        ids_prioritarios.append(plan)
+
+    # Documentación complementaria según el día.
+    if dia == 1:
+
+        ids_prioritarios.append("doc_bienvenida_01")
+
+        if departamento == "engineering":
+            ids_prioritarios.append("doc_it_03")
+        else:
+            ids_prioritarios.append("doc_it_02")
+
+    elif dia == 2:
+
+        if perfil == "remoto_eu":
+            ids_prioritarios.append("doc_rrhh_02")
+
+        ids_prioritarios.append("doc_people_01")
+
+    elif dia == 3:
+
+        ids_prioritarios.append("doc_people_01")
+
+    elif dia == 4:
+
+        # El plan del departamento contiene las tareas.
+        pass
+
+    elif dia == 5:
+
+        # El plan contiene el cierre de la primera semana.
+        pass
+
+    docs_seleccionados = []
+
+    for doc_id in ids_prioritarios:
+
+        if doc_id in docs_por_id:
+            docs_seleccionados.append(docs_por_id[doc_id])
+
+    docs_seleccionados = docs_seleccionados[:MAX_DOCS]
+
+    # Seleccionar únicamente FAQ relacionadas con los
+    # documentos incluidos en el contexto.
+    ids_seleccionados = {
+        documento["id"]
+        for documento in docs_seleccionados
+    }
+
+    faq_seleccionadas = []
+
+    for pregunta in faq:
+
+        if pregunta.get("doc_id") not in ids_seleccionados:
+            continue
+
+        tags = pregunta.get("tags", [])
+
+        # Evitar FAQ específicas del primer día
+        # durante los días posteriores.
+        if dia != 1 and "primer_dia" in tags:
+            continue
+
+        faq_seleccionadas.append(pregunta)
+
+    return docs_seleccionados, faq_seleccionadas[:MAX_FAQ]
+
+
 def seleccionar_contexto(
     consulta: str,
     empleado: dict,
@@ -183,13 +277,20 @@ def seleccionar_contexto(
 ) -> tuple[list[dict], list[dict]]:
     """Devuelve los documentos y FAQ más relevantes."""
 
-    docs = cargar_docs()
-    faq = cargar_faq()
-
     terminos = _extraer_terminos(consulta)
 
     if not terminos:
         return [], []
+
+    # Detectar peticiones explícitas de un plan diario.
+    if (
+        "checklist" in terminos
+        and "onboarding" in terminos
+    ):
+        return seleccionar_contexto_checklist(empleado, dia)
+
+    docs = cargar_docs()
+    faq = cargar_faq()
 
     docs_por_id = {
         documento["id"]: documento
@@ -209,7 +310,6 @@ def seleccionar_contexto(
             documento.get("cuerpo", "")
         )
 
-        # Descartamos coincidencias demasiado débiles.
         if puntos < MIN_KEYWORD_SCORE:
             continue
 
@@ -222,11 +322,6 @@ def seleccionar_contexto(
         docs_puntuados.append((puntos, posicion, documento))
 
     docs_puntuados.sort(key=lambda x: (-x[0], x[1]))
-
-    docs_seleccionados = [
-        documento
-        for puntos, posicion, documento in docs_puntuados[:MAX_DOCS]
-    ]
 
     # SELECCIÓN DE FAQ
 
@@ -241,26 +336,59 @@ def seleccionar_contexto(
             pregunta.get("respuesta_corta", "")
         )
 
-        # También exigimos relevancia mínima para las FAQ.
         if puntos < MIN_KEYWORD_SCORE:
             continue
 
         documento = docs_por_id.get(pregunta.get("doc_id"))
 
-        if documento:
-            puntos += _puntuacion_departamento(
-                documento, empleado
-            )
+        if documento is None:
+            continue
 
-            puntos += _puntuacion_dia(documento, dia)
+        puntos += _puntuacion_departamento(
+            documento, empleado
+        )
+
+        puntos += _puntuacion_dia(documento, dia)
 
         faq_puntuadas.append((puntos, posicion, pregunta))
 
     faq_puntuadas.sort(key=lambda x: (-x[0], x[1]))
 
-    faq_seleccionadas = [
-        pregunta
-        for puntos, posicion, pregunta in faq_puntuadas[:MAX_FAQ]
-    ]
+    # RECUPERAR LAS FUENTES DE LAS FAQ
+
+    docs_seleccionados = []
+    faq_seleccionadas = []
+    ids_seleccionados = set()
+
+    for puntos, posicion, pregunta in faq_puntuadas:
+
+        if len(faq_seleccionadas) >= MAX_FAQ:
+            break
+
+        doc_id = pregunta["doc_id"]
+
+        if doc_id not in ids_seleccionados:
+
+            if len(docs_seleccionados) >= MAX_DOCS:
+                continue
+
+            docs_seleccionados.append(docs_por_id[doc_id])
+            ids_seleccionados.add(doc_id)
+
+        faq_seleccionadas.append(pregunta)
+
+    # Completar con otros documentos relevantes,
+    # respetando el límite y evitando duplicados.
+    for puntos, posicion, documento in docs_puntuados:
+
+        if len(docs_seleccionados) >= MAX_DOCS:
+            break
+
+        doc_id = documento["id"]
+
+        if doc_id not in ids_seleccionados:
+
+            docs_seleccionados.append(documento)
+            ids_seleccionados.add(doc_id)
 
     return docs_seleccionados, faq_seleccionadas
