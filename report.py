@@ -1,7 +1,6 @@
-"""Exportación de resultados del benchmark a CSV e informe Markdown (dueño: D)."""
+"""Exportación de resultados del benchmark a CSV e informe Markdown."""
 
 import csv
-from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,101 +14,139 @@ class FilaBenchmark:
     timestamp: str
     pregunta_id: str
     modelo: str
-    elapsed_ms: int
+    elapsed_ms: int | None
     prompt_tokens: int | None
     output_tokens: int | None
     total_tokens: int | None
     respuesta: str
     error: str | None = None
+    estado: str = "ok"
+    llamadas: int = 0
+    docs_usados: str = ""
+    faq_usadas: str = ""
 
 
 def _stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
 
-def guardar_csv(filas: list[FilaBenchmark], stamp: str | None = None) -> Path:
+def guardar_csv(
+    filas: list[FilaBenchmark],
+    stamp: str | None = None
+) -> Path:
+
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
     path = OUTPUT_DIR / f"benchmark_{stamp or _stamp()}.csv"
+
     if not filas:
         path.write_text("", encoding="utf-8")
         return path
 
     with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(asdict(filas[0]).keys()))
+
+        writer = csv.DictWriter(
+            f,
+            fieldnames=list(asdict(filas[0]).keys())
+        )
+
         writer.writeheader()
+
         for fila in filas:
             writer.writerow(asdict(fila))
+
     return path
 
 
-def _medias_por_modelo(filas: list[FilaBenchmark]) -> dict[str, dict[str, float]]:
-    ok = [f for f in filas if not f.error]
-    lat: dict[str, list[int]] = defaultdict(list)
-    out_tok: dict[str, list[int]] = defaultdict(list)
-
-    for f in ok:
-        lat[f.modelo].append(f.elapsed_ms)
-        if f.output_tokens is not None:
-            out_tok[f.modelo].append(f.output_tokens)
-
-    resumen: dict[str, dict[str, float]] = {}
-    for modelo in MODELS:
-        resumen[modelo] = {
-            "runs_ok": float(len(lat.get(modelo, []))),
-            "elapsed_ms_media": mean(lat[modelo]) if lat.get(modelo) else 0.0,
-            "output_tokens_media": mean(out_tok[modelo]) if out_tok.get(modelo) else 0.0,
-        }
-    return resumen
+def media(valores: list) -> str:
+    valores = [v for v in valores if v is not None]
+    return f"{mean(valores):.1f}" if valores else "N/D"
 
 
 def generar_reporte_md(
     filas: list[FilaBenchmark],
     csv_path: Path,
-    stamp: str | None = None,
+    stamp: str | None = None
 ) -> Path:
+
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
     path = OUTPUT_DIR / f"report_{stamp or _stamp()}.md"
-    medias = _medias_por_modelo(filas)
-    errores = [f for f in filas if f.error]
 
     lineas = [
-        "# Informe de benchmark — Employee Onboarding Assistant (Bridge SA)",
+        "# Informe de benchmark — Employee Onboarding Assistant",
         "",
         f"- Generado: {datetime.now(timezone.utc).isoformat()}",
         f"- Temperatura: {TEMPERATURE}",
         f"- Modelos: {', '.join(MODELS)}",
         f"- CSV: `{csv_path.name}`",
+        f"- Casos evaluados: {len({f.pregunta_id for f in filas})}",
+        f"- Evaluaciones totales: {len(filas)}",
         "",
-        "## Latencia media y tokens por modelo",
+        "## Metodología",
         "",
-        "| Modelo | Runs OK | Latencia media (ms) | Out tokens media |",
-        "|--------|---------|---------------------|------------------|",
+        "Evaluación mediante el pipeline real de procesar_turno.",
+        "Cada caso comienza con una sesión nueva.",
+        "Los rechazos sin llamada y los errores no se incluyen en las medias.",
+        "",
+        "## Resultados por modelo",
+        "",
+        "| Modelo | OK | Rechazos | Errores | Llamadas | Latencia media (ms) | Tokens entrada | Tokens salida | Tokens totales |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
 
     for modelo in MODELS:
-        m = medias[modelo]
+
+        casos = [f for f in filas if f.modelo == modelo]
+
+        correctos = [
+            f for f in casos
+            if f.estado == "ok" and f.llamadas > 0
+        ]
+
+        rechazados = [
+            f for f in casos
+            if f.estado in ("rejected", "bloqueado")
+        ]
+
+        errores = [f for f in casos if f.estado == "error"]
+
         lineas.append(
-            f"| {modelo} | {int(m['runs_ok'])} | {m['elapsed_ms_media']:.0f} | "
-            f"{m['output_tokens_media']:.1f} |"
+            f"| {modelo} | {len(correctos)} | "
+            f"{len(rechazados)} | {len(errores)} | "
+            f"{sum(f.llamadas for f in casos)} | "
+            f"{media([f.elapsed_ms for f in correctos])} | "
+            f"{media([f.prompt_tokens for f in correctos])} | "
+            f"{media([f.output_tokens for f in correctos])} | "
+            f"{media([f.total_tokens for f in correctos])} |"
         )
 
-    lineas.extend(["", "## Errores", ""])
+    lineas.extend(["", "## Errores registrados", ""])
+
+    errores = [f for f in filas if f.error]
+
     if errores:
-        for e in errores:
-            lineas.append(f"- `{e.pregunta_id}` × `{e.modelo}`: {e.error}")
+        for fila in errores:
+            lineas.append(
+                f"- `{fila.pregunta_id}` × `{fila.modelo}`: {fila.error}"
+            )
     else:
         lineas.append("Ninguno.")
 
-    lineas.extend(
-        [
-            "",
-            "## Siguiente paso",
-            "",
-            "- Completa `entregables/matriz_decision.md` puntuando Fidelidad (1–3) y Tono (1–3) por caso.",
-            "- Redacta la decisión final en `entregables/recomendacion.md`.",
-            "",
-        ]
-    )
+    lineas.extend([
+        "",
+        "## Evaluación cualitativa",
+        "",
+        "Consultar el CSV para evaluar fidelidad, relevancia, tono y seguridad.",
+        "",
+        "- [Matriz de decisión](../entregables/matriz_decision.md)",
+        "- [Recomendación](../entregables/recomendacion.md)",
+        "",
+        "Las conclusiones deben considerar los errores y los casos "
+        "respondidos correctamente por ambos modelos.",
+        "",
+    ])
 
     path.write_text("\n".join(lineas), encoding="utf-8")
+
     return path
