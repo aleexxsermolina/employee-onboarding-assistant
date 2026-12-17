@@ -137,6 +137,21 @@ Los resultados del benchmark se guardan en el directorio `output/`.
 
 La ejecución completa de las demos requiere la integración de todos los módulos y la configuración de la API.
 
+### Personalización de respuestas (Demo 3)
+
+En una prueba preliminar con Gemini 3.5 Flash Lite se realizó
+la misma pregunta a dos perfiles diferentes:
+
+¿Puedo trabajar un mes desde otro país?
+
+- Pablo, perfil comercial: la respuesta priorizó la planificación
+  con su manager y la autorización previa de RRHH.
+- Sofia, perfil remoto UE: la respuesta destacó las políticas
+  de trabajo internacional y la consulta con People & Culture.
+
+Ambas respuestas respetaron la política documentada sobre trabajar
+más de 14 días consecutivos fuera del país de contratación.
+
 ## Política de escalado
 
 El asistente debe responder utilizando exclusivamente la información disponible en la documentación interna.
