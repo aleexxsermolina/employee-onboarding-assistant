@@ -113,6 +113,14 @@ Ejecutar las demos y el benchmark:
 ```bash
 python main.py --benchmark
 ```
+Ejecutar únicamente el benchmark:
+
+```bash
+python -c "from benchmark import ejecutar_benchmark; ejecutar_benchmark()"
+```
+
+Esta opción evita repetir las demos y consumir cuota adicional.
+Los modelos están sujetos a límites de uso y disponibilidad de la API.
 
 Los resultados del benchmark se guardan en el directorio `output/`.
 
@@ -388,26 +396,34 @@ Pendiente de completar con los resultados definitivos de los casos trampa tras l
 
 ## Resultados del benchmark
 
-El benchmark permite comparar dos modelos utilizando las mismas preguntas y condiciones de ejecución.
+Se han comparado Gemini 3.6 Flash y Gemini 3.5 Flash Lite
+mediante el pipeline real del asistente, con temperatura 0.2.
 
-Se evaluarán aspectos como:
+El benchmark contiene 10 casos: 6 legítimos, 2 ambiguos y 2 límite.
 
-- Calidad de las respuestas.
-- Fidelidad a la documentación.
-- Cumplimiento de las restricciones.
-- Latencia.
-- Consumo de tokens.
+| Métrica | Gemini 3.6 Flash | Gemini 3.5 Flash Lite |
+|---|---:|---:|
+| Generaciones satisfactorias | 9 | 9 |
+| Rechazos sin llamada | 1 | 1 |
+| Errores de API | 0 | 0 |
+| Latencia media | 88.769,2 ms | 4.404,7 ms |
+| Tokens totales medios | 2.110,7 | 861,9 |
 
-Los resultados se guardan en `output/`.
+Se recomienda Gemini 3.5 Flash Lite para el chat en tiempo real
+por su menor latencia y consumo de tokens, manteniendo una calidad
+generalmente comparable.
 
-La elección definitiva del modelo se realizará a partir de los resultados obtenidos.
+Gemini 3.6 Flash mostró ventajas en algunos casos ambiguos.
 
-Documentación complementaria:
+Las conclusiones corresponden a una única ejecución por caso y
+modelo. No constituyen una garantía de rendimiento futuro.
 
+### Evidencias
+
+- [CSV del benchmark](output/benchmark_20261217_214719.csv)
+- [Informe de resultados](output/report_20261217_214719.md)
 - [Matriz de decisión](entregables/matriz_decision.md)
 - [Recomendación final](entregables/recomendacion.md)
-
-Pendiente de completar con las métricas y conclusiones de la ejecución definitiva del benchmark.
 
 ## Flujo de trabajo con Git
 
