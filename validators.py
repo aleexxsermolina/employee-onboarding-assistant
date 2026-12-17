@@ -63,3 +63,20 @@ def clasificar(mensaje: str) -> str:
     if any(p in texto for p in PALABRAS_FUERA_DOMINIO):
         return "out_of_scope"
     return "ok"
+
+
+def validar_checklist(checklist: dict, empleado_id: str, dia: int, ids_docs_validos: list[str]) -> list[str]:
+    errores = []
+    if checklist.get("empleado_id") != empleado_id:
+        errores.append("El empleado_id no coincide con el solicitado.")
+    if checklist.get("dia") != dia:
+        errores.append("El día no coincide con el solicitado.")
+    tareas = checklist.get("tareas", [])
+    if not tareas:
+        errores.append("El checklist no tiene tareas.")
+    for tarea in tareas:
+        if tarea.get("fuente_doc") not in ids_docs_validos:
+            errores.append(f"fuente_doc inexistente: {tarea.get('fuente_doc')}.")
+        if tarea.get("completada") != False:
+            errores.append("Una tarea nueva debe tener completada en False.")
+    return errores

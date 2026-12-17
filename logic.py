@@ -7,9 +7,9 @@ Si algo falla, se rechaza sin llamar al modelo (fail-closed).
 import json
 
 from config import DATA_DIR, MAX_HISTORY
-from context import seleccionar_contexto
+from context import seleccionar_contexto, seleccionar_contexto_checklist
 from gemini_client import llamar_llm
-from validators import clasificar, validar
+from validators import clasificar, validar, validar_checklist
 
 # Contactos de escalado (se leen una vez al cargar el módulo)
 with open(DATA_DIR / "empresa.json", encoding="utf-8") as f:
@@ -232,22 +232,64 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
     return respuesta_ok("Turno completado", data)
 
 
+def construir_prompt_checklist(empleado: dict, dia: int, docs: list[dict], faq: list[dict]) -> str:
+    """Monta el prompt del checklist con <empleado>, <dia> y <docs>."""
+    perfil = empleado.get("perfil")
+    if perfil in GUIA_PERFIL:
+        tono = GUIA_PERFIL[perfil]
+    else:
+        tono = GUIA_PERFIL_DEFECTO
+
+    idioma = empleado.get("idioma_preferido", "es")
+
+    prompt = """Eres el Employee Onboarding Assistant de Bridge SA (empresa ficticia).
+Genera el plan del día de onboarding del empleado en formato JSON.
+
+Reglas:
+- Usa solo la información de <docs>. No inventes tareas, plazos, enlaces ni nombres.
+- Cada tarea cita en "fuente_doc" el id de un documento de <docs>. No uses ids de FAQ.
+- Entre 3 y 5 tareas, concretas y adaptadas al día y al empleado.
+- "completada" es siempre false.
+- Responde solo con el JSON, sin texto antes ni después.
+
+Formato exacto:
+{"empleado_id": "...", "dia": 1, "tareas": [{"id": "t01", "titulo": "...", "completada": false, "fuente_doc": "..."}], "mensaje_resumen": "frase corta"}
+
+"""
+    prompt += "<empleado>\n" + texto_empleado(empleado) + "\n</empleado>\n\n"
+    prompt += "<dia>\n" + GUIA_DIA[dia] + "\n</dia>\n\n"
+    prompt += "<docs>\n" + texto_docs(docs, faq) + "\n</docs>\n\n"
+    prompt += "Usa empleado_id \"" + str(empleado.get("id")) + "\" y dia " + str(dia) + ".\n"
+    prompt += tono + "\n"
+    prompt += "Escribe los textos en el idioma '" + idioma + "'."
+    return prompt
+
+
 def generar_checklist(empleado: dict, dia: int) -> dict:
     """Genera el checklist JSON del día de onboarding (1–5)."""
-    checklist = {
-        "empleado_id": empleado.get("id"),
-        "dia": dia,
-        "tareas": [
-            {
-                "id": "t01",
-                "titulo": "[stub] Unirse a los canales obligatorios de Slack",
-                "completada": False,
-                "fuente_doc": "doc_it_02",
-            }
-        ],
-        "mensaje_resumen": "[stub] Checklist de prueba",
-    }
-    return respuesta_ok(
-        "Checklist generado (stub)",
-        {"checklist": checklist, "docs_usados": ["doc_it_02"], "metricas": None},
-    )
+    # 1. Comprobar el día
+    if dia not in [1, 2, 3, 4, 5]:
+        return respuesta_error("Día de onboarding inválido", ["dia debe ser un entero entre 1 y 5."])
+
+    # 2. Contexto, prompt, llamada al modelo y lectura del JSON
+    try:
+        docs, faq = seleccionar_contexto_checklist(empleado, dia)
+        prompt = construir_prompt_checklist(empleado, dia, docs, faq)
+        texto, metricas = llamar_llm(prompt, json_mode=True)
+        checklist = json.loads(texto)
+    except Exception as e:
+        return respuesta_error("No se pudo generar el checklist", [str(e)])
+
+    # 3. Validar la salida: nunca devolver un checklist a medias
+    docs_usados = []
+    for doc in docs:
+        docs_usados.append(doc["id"])
+    try:
+        errores = validar_checklist(checklist, empleado.get("id"), dia, docs_usados)
+    except Exception as e:
+        return respuesta_error("Checklist inválido", ["Fallo en la validación: " + str(e)])
+    if len(errores) > 0:
+        return respuesta_error("Checklist inválido", errores)
+
+    data = {"checklist": checklist, "docs_usados": docs_usados, "metricas": metricas}
+    return respuesta_ok("Checklist generado", data)
