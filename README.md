@@ -312,6 +312,13 @@ También se mantiene la compatibilidad con `seleccionar_contexto()` para consult
 
 La función únicamente selecciona las fuentes. La generación y validación del JSON final corresponde al módulo de lógica del asistente.
 
+La generación utiliza Gemini en modo JSON y valida el identificador
+del empleado, el día, las fuentes documentales y el estado de las tareas.
+
+Se han superado ocho pruebas simuladas de generación y validación,
+incluyendo JSON mal formado, fuentes inexistentes, empleado incorrecto
+y día fuera de rango. También se ha probado la generación con Gemini real.
+
 ### Limitaciones
 
 Los datos originales incluyen planes detallados de cinco días para Engineering y Sales.
@@ -488,6 +495,16 @@ El flujo establecido para las siguientes integraciones es:
 - [x] Integración y pruebas de robustez.
 - [x] Benchmark real de dos modelos.
 - [x] Matriz de decisión y recomendación final.
-- [ ] Generación y validación definitiva del checklist JSON.
-- [ ] Prueba de integración final.
-- [ ] Entrega final en main.
+- [x] Generación y validación del checklist JSON.
+- [x] Prueba de integración completa con Gemini simulado.
+La entrega se realiza mediante una PR final de `develop` a `main`.
+
+
+### Verificación final
+
+Las demos 0–4 se han ejecutado correctamente con respuestas simuladas
+en la versión integrada. Las pruebas reales de conversación, checklist,
+robustez y benchmark se han realizado por separado.
+
+Durante la comprobación final con Gemini se han registrado incidencias
+de disponibilidad del servicio (error 503 por alta demanda).
